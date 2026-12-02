@@ -1,0 +1,62 @@
+name: Build, test, and publish container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --tag "expert-finder:${GITHUB_SHA}" \
+            .
+
+      - name: Run container and verify HTTP response
+        run: |
+          docker run --detach --name expert-finder-smoke \
+            --publish 127.0.0.1:8000:8000 \
+            "expert-finder:${GITHUB_SHA}"
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error \
+              http://127.0.0.1:8000/ --output response.html; then
+              if grep --quiet "Collect from a public page" response.html; then
+                docker stop expert-finder-smoke
+                exit 0
+              fi
+              echo "The response did not contain the expected Flask page."
+              docker logs expert-finder-smoke
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "The Flask application did not respond within 60 seconds."
+          docker logs expert-finder-smoke
+          exit 1
+
+      - name: Publish image to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "expert-finder:${GITHUB_SHA}" "${image}:${GITHUB_SHA}"
+          docker tag "expert-finder:${GITHUB_SHA}" "${image}:latest"
+          docker push "${image}:${GITHUB_SHA}"
+          docker push "${image}:latest"
