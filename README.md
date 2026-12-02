@@ -27,7 +27,7 @@ Docker is not required on the developer laptop for this submission: the GitHub A
 
 The `Build, test, and publish container` GitHub Actions workflow runs on pushes and pull requests to `main`, and can be started manually. It builds the image, launches the container, and checks that `/` returns the expected Flask page. On a successful push to `main`, it publishes both the commit-SHA tag and `latest` to GitHub Container Registry (`ghcr.io`).
 
-The image includes an `org.opencontainers.image.source` label linking it to the GitHub repository. The registry package is private by default and should inherit repository access permissions. In the package settings, confirm **Inherit access from repository** is enabled so repository collaborators receive the corresponding package access.
+The image includes an `org.opencontainers.image.source` label linking it to the GitHub repository. The registry package is public, and **Inherit access from repository** is enabled so repository collaborators receive the corresponding package access. Anyone can pull the public image.
 
 To run a published image on a Docker host:
 
@@ -36,7 +36,7 @@ docker pull ghcr.io/OWNER/REPOSITORY:latest
 docker run --rm -p 8000:8000 -v expert_data:/data ghcr.io/OWNER/REPOSITORY:latest
 ```
 
-For private packages, authenticate to `ghcr.io` with a GitHub token that has package read access before pulling.
+If the package is changed to private, authenticate to `ghcr.io` with a GitHub token that has package read access before pulling.
 
 ## Configuration and data
 
