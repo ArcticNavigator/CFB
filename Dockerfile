@@ -10,8 +10,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && addgroup --system app \
     && adduser --system --ingroup app app \
-    && mkdir -p /data \
-    && chown app:app /data
+    && mkdir -p /data /app/instance \
+    && chown app:app /data /app/instance
 
 COPY --chown=app:app app.py scraper.py storage.py ./
 COPY --chown=app:app templates ./templates
